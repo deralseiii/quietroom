@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiet Room - Roleplay</title>
+    <!-- Importing Inter font for clean typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..600;1,14..32,300..600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Base Matte Dark Palette */
+            --app-bg: #161618;
+            --surface: #1E1E21;
+            --surface-hover: #27272A;
+            --border: #3F3F46;
+            --text-main: #E4E4E7;
+            --text-muted: #8E8E93;
+            --accent: #8E968B; /* Desaturated sage */
+            --accent-hover: #A3ACA0;
+            --danger: #7F4F4F;
+            
+            --max-width: 760px;
+            --radius: 8px;
+            --font-main: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--app-bg);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            font-weight: 400;
+            line-height: 1.6;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Typography & Markdown */
+        em {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+        strong {
+            font-weight: 600;
+            color: #FFFFFF;
+        }
+        
+        button {
+            font-family: var(--font-main);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.2s ease;
+            font-size: 0.9rem;
+        }
+        button:hover { color: var(--text-main); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        input, textarea, select {
+            font-family: var(--font-main);
+            background: var(--surface);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            font-size: 0.95rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus, textarea:focus { border-color: var(--accent); }
+        textarea { resize: vertical; min-height: 80px; }
+        
+        /* Layout */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            background: var(--app-bg);
+            z-index: 10;
+        }
+
+        .header-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            padding: 24px;
+        }
+
+        .chat-area {
+            width: 100%;
+            max-width: var(--max-width);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            padding-bottom: 40px;
+        }
+
+        /* Messages */
+        .message-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            group: message-group; /* For hover targeting */
+            position: relative;
+        }
+
+        .message-role {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .message-content {
+            font-size: 1rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 12px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            margin-top: 4px;
+        }
+        
+        .message-wrapper:hover .message-actions, 
+        .message-wrapper:focus-within .message-actions {
+            opacity: 1;
+        }
+
+        .action-btn {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: var(--surface);
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+        .action-btn:hover { background: var(--surface-hover); color: var(--text-main); }
+        .action-btn.del:hover { color: var(--danger); border-color: var(--danger); }
+
+        /* Inline Editing */
+        .edit-container { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+        .edit-container textarea { min-height: 100px; }
+        .edit-controls { display: flex; gap: 8px; justify-content: flex-end; }
+        .btn-primary { background: var(--accent); color: #000; padding: 6px 12px; border-radius: 4px; font-weight: 500; }
+        .btn-primary:hover { background: var(--accent-hover); color: #000; }
+
+        /* Input Area */
+        .input-area-wrapper {
+            display: flex;
+            justify-content: center;
+            padding: 24px;
+            background: linear-gradient(to top, var(--app-bg) 70%, transparent);
+        }
+
+        .input-box {
+            width: 100%;
+            max-width: var(--max-width);
+            position: relative;
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            background: var(--surface);
+            padding: 12px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .input-box textarea {
+            background: transparent;
+            border: none;
+            padding: 0;
+            min-height: 24px;
+            max-height: 200px;
+            resize: none;
+            overflow-y: auto;
+        }
+        .input-box textarea:focus { border-color: transparent; }
+
+        .send-btn {
+            background: var(--text-main);
+            color: var(--app-bg);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+        }
+        .send-btn:hover { transform: scale(1.05); color: var(--app-bg); }
+        .send-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+        /* Drawer / Modal */
+        .drawer-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 40;
+            backdrop-filter: blur(2px);
+        }
+        .drawer-overlay.active { opacity: 1; pointer-events: auto; }
+
+        .drawer {
+            position: fixed;
+            top: 0; right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            z-index: 50;
+            transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -4px 0 24px rgba(0,0,0,0.2);
+        }
+        @media (max-width: 500px) { .drawer { width: 100%; right: -100%; } }
+        .drawer.active { right: 0; }
+
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .drawer-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+        .form-hint { font-size: 0.75rem; color: var(--text-muted); margin-top: -4px; }
+
+        .drawer-tabs { display: flex; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+        .tab-btn { padding-bottom: 8px; color: var(--text-muted); border-bottom: 2px solid transparent; }
+        .tab-btn.active { color: var(--text-main); border-bottom-color: var(--accent); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: flex; flex-direction: column; gap: 20px; }
+
+        /* Color Picker Presets */
+        .color-presets { display: flex; gap: 12px; margin-top: 8px; }
+        .color-swatch {
+            width: 24px; height: 24px; border-radius: 50%;
+            cursor: pointer; border: 2px solid transparent;
+            transition: transform 0.2s;
+        }
+        .color-swatch:hover { transform: scale(1.1); }
+        .color-swatch.active { border-color: var(--accent); }
+
+        /* Loading Indicator */
+        .typing-indicator { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+        .dot { width: 4px; height: 4px; background: var(--text-muted); border-radius: 50%; animation: blink 1.4s infinite both; }
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 0% {opacity: .2;} 20% {opacity: 1;} 100% {opacity: .2;} }
+
+        /* Library View Styles */
+        .library-view {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .library-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 900px;
+        }
+        .bot-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            min-height: 160px;
+        }
+        .bot-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+        .bot-card h3 { font-size: 1.1rem; font-weight: 500; color: var(--text-main); }
+        .bot-card p { 
+            font-size: 0.85rem; color: var(--text-muted); 
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; 
+        }
+        .bot-card .del-bot {
+            position: absolute; top: 12px; right: 12px; opacity: 0;
+            background: var(--app-bg); border: 1px solid var(--border);
+            border-radius: 4px; padding: 4px 8px; z-index: 2;
+        }
+        .bot-card:hover .del-bot { opacity: 1; }
+        
+        .new-bot-card {
+            background: transparent; border: 2px dashed var(--border);
+            align-items: center; justify-content: center;
+        }
+        .new-bot-card:hover { border-color: var(--text-muted); background: rgba(255,255,255,0.02); }
+        .new-bot-card svg { width: 32px; height: 32px; fill: var(--text-muted); }
+        
+        .app-container { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <button id="nav-back-btn" class="hidden" onclick="showLibrary()">
+                <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor; vertical-align: middle;"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"></path></svg>
+            </button>
+            <div class="header-title" id="ui-char-name">Quiet Room</div>
+        </div>
+        <div style="display: flex; gap: 16px;">
+            <button id="btn-clear-chat" class="hidden" onclick="clearChat()">Clear Chat</button>
+            <button onclick="toggleDrawer(true)">Settings</button>
+        </div>
+    </header>
+
+    <div id="library-view" class="library-view">
+        <div style="width: 100%; max-width: 900px; margin-bottom: 24px;">
+            <h2 style="font-weight: 400; color: var(--text-main); margin-bottom: 8px;">Your Library</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Select a character or create a new one.</p>
+        </div>
+        <div class="library-grid" id="library-grid">
+            <!-- Bot cards render here -->
+        </div>
+    </div>
+
+    <div id="chat-view" class="app-container hidden">
+        <main class="main-container" id="scroll-container">
+            <div class="chat-area" id="chat-container">
+                <!-- Messages render here -->
+            </div>
+        </main>
+
+        <div class="input-area-wrapper">
+            <div class="input-box">
+                <textarea id="chat-input" placeholder="Type your response..." rows="1"></textarea>
+                <button class="send-btn" id="send-btn" onclick="sendMessage()">
+                    <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="drawer-overlay" id="drawer-overlay" onclick="toggleDrawer(false)"></div>
+    <div class="drawer" id="drawer">
+        <div class="drawer-header">
+            <h2 style="font-size: 1.1rem; font-weight: 500;">Configuration</h2>
+            <button onclick="toggleDrawer(false)">Close</button>
+        </div>
+        <div class="drawer-content">
+            <div class="drawer-tabs">
+                <button class="tab-btn active" id="tab-btn-character" onclick="switchTab('character')">Character</button>
+                <button class="tab-btn" id="tab-btn-api" onclick="switchTab('api')">API & System</button>
+            </div>
+
+            <!-- Character Tab -->
+            <div class="tab-content active" id="tab-character">
+                <div class="form-group">
+                    <label>Character Name</label>
+                    <input type="text" id="cfg-name" placeholder="e.g., The Guide">
+                </div>
+                <div class="form-group">
+                    <label>Opening Greeting</label>
+                    <textarea id="cfg-greeting" placeholder="The first message sent when clearing chat..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Persona & Lore</label>
+                    <div class="form-hint">Who they are, backstory, setting, and speaking style.</div>
+                    <textarea id="cfg-persona" style="min-height: 150px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Behavioral Rules</label>
+                    <div class="form-hint">Hard constraints (e.g., "Never speak for user", "Actions in *asterisks*").</div>
+                    <textarea id="cfg-rules" style="min-height: 120px;"></textarea>
+                </div>
+            </div>
+
+            <!-- API Tab -->
+            <div class="tab-content" id="tab-api">
+                <div class="form-group">
+                    <label>API Key</label>
+                    <input type="password" id="cfg-key" placeholder="sk-...">
+                    <div class="form-hint">Stored locally in your browser. Do not share your device.</div>
+                </div>
+                <div class="form-group">
+                    <label>Base URL</label>
+                    <input type="text" id="cfg-url" placeholder="https://agentrouter.org/v1/chat/completions">
+                </div>
+                <div class="form-group">
+                    <label>Model Name</label>
+                    <input type="text" id="cfg-model" placeholder="deepseek-v4.1-flash">
+                </div>
+                
+                <hr style="border: none; border-top: 1px solid var(--border); margin: 8px 0;">
+                
+                <div class="form-group">
+                    <label>App Background</label>
+                    <div class="color-presets">
+                        <div class="color-swatch" style="background: #161618;" onclick="setBgColor('#161618')"></div>
+                        <div class="color-swatch" style="background: #1E2124;" onclick="setBgColor('#1E2124')"></div>
+                        <div class="color-swatch" style="background: #1B1E19;" onclick="setBgColor('#1B1E19')"></div>
+                        <div class="color-swatch" style="background: #231C1C;" onclick="setBgColor('#231C1C')"></div>
+                        <input type="color" id="cfg-bg-hex" style="width: 24px; height: 24px; padding: 0; border: none; cursor: pointer; border-radius: 4px;" onchange="setBgColor(this.value)">
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const DEFAULT_STATE_V2 = {
+            settings: {
+                apiKey: '',
+                baseUrl: 'https://agentrouter.org/v1/chat/completions',
+                model: 'deepseek-v4.1-flash',
+                bgColor: '#161618'
+            },
+            bots: [], // Array of { id, name, persona, rules, greeting, chatHistory }
+            currentBotId: null
+        };
+
+        let appState = JSON.parse(localStorage.getItem('rpApp_v2'));
+        let isGenerating = false;
+
+        if (!appState) {
+            appState = JSON.parse(JSON.stringify(DEFAULT_STATE_V2));
+            // Attempt to migrate old v1 single-bot state
+            const oldState = JSON.parse(localStorage.getItem('rpApp_v1'));
+            if (oldState && oldState.character) {
+                appState.settings = oldState.settings;
+                appState.bots.push({
+                    id: generateId(),
+                    name: oldState.character.name || 'The Guide',
+                    greeting: oldState.character.greeting || '',
+                    persona: oldState.character.persona || '',
+                    rules: oldState.character.rules || '',
+                    chatHistory: oldState.chatHistory || []
+                });
+            }
+        }
+
+        function getActiveBot() {
+            return appState.bots.find(b => b.id === appState.currentBotId);
+        }
+
+        // --- Core Utilities ---
+        function saveState() {
+            localStorage.setItem('rpApp_v2', JSON.stringify(appState));
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        function parseMarkdown(text) {
+            let html = escapeHTML(text);
+            html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/\*([^*]+)\*/g, '<em>*$1*</em>');
+            html = html.replace(/\n/g, '<br>');
+            return html;
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('scroll-container');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- UI Interactions ---
+        const chatInput = document.getElementById('chat-input');
+        
+        chatInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+
+        chatInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        function toggleDrawer(show) {
+            document.getElementById('drawer').classList.toggle('active', show);
+            document.getElementById('drawer-overlay').classList.toggle('active', show);
+            if (!show) saveConfigFromUI();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`tab-btn-${tabId}`).classList.add('active');
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+        }
+
+        function setBgColor(color) {
+            appState.settings.bgColor = color;
+            document.documentElement.style.setProperty('--app-bg', color);
+            document.getElementById('cfg-bg-hex').value = color;
+            
+            document.querySelectorAll('.color-swatch').forEach(sw => sw.classList.remove('active'));
+            document.querySelectorAll('.color-swatch').forEach(sw => {
+                if(sw.style.backgroundColor === hexToRgb(color)) sw.classList.add('active');
+            });
+            saveState();
+        }
+
+        function hexToRgb(hex) {
+            const bigint = parseInt(hex.replace('#', ''), 16);
+            return `rgb(${(bigint >> 16) & 255}, ${(bigint >> 8) & 255}, ${bigint & 255})`;
+        }
+
+        // --- Library Navigation ---
+        function showLibrary() {
+            appState.currentBotId = null;
+            saveState();
+            
+            document.getElementById('library-view').classList.remove('hidden');
+            document.getElementById('chat-view').classList.add('hidden');
+            document.getElementById('nav-back-btn').classList.add('hidden');
+            document.getElementById('btn-clear-chat').classList.add('hidden');
+            document.getElementById('ui-char-name').innerText = 'Quiet Room';
+            
+            renderLibrary();
+        }
+
+        function openBot(id) {
+            appState.currentBotId = id;
+            saveState();
+            
+            document.getElementById('library-view').classList.add('hidden');
+            document.getElementById('chat-view').classList.remove('hidden');
+            document.getElementById('nav-back-btn').classList.remove('hidden');
+            document.getElementById('btn-clear-chat').classList.remove('hidden');
+            
+            const bot = getActiveBot();
+            document.getElementById('ui-char-name').innerText = bot.name;
+            loadConfigToUI(); 
+            renderChat();
+        }
+
+        function createNewBot() {
+            const newBot = {
+                id: generateId(),
+                name: 'New Character',
+                greeting: 'Hello.',
+                persona: 'A new character in the Quiet Room.',
+                rules: '1. Keep responses concise.\n2. Actions in *asterisks*.',
+                chatHistory: []
+            };
+            appState.bots.push(newBot);
+            openBot(newBot.id);
+            toggleDrawer(true);
+            switchTab('character');
+        }
+
+        function deleteBot(id, event) {
+            event.stopPropagation();
+            if(confirm('Are you sure you want to delete this character?')) {
+                appState.bots = appState.bots.filter(b => b.id !== id);
+                if (appState.currentBotId === id) appState.currentBotId = null;
+                saveState();
+                renderLibrary();
+            }
+        }
+
+        function renderLibrary() {
+            const grid = document.getElementById('library-grid');
+            grid.innerHTML = '';
+            
+            appState.bots.forEach(bot => {
+                const card = document.createElement('div');
+                card.className = 'bot-card';
+                card.onclick = () => openBot(bot.id);
+                
+                card.innerHTML = `
+                    <h3>${escapeHTML(bot.name)}</h3>
+                    <p>${escapeHTML(bot.persona)}</p>
+                    <button class="del-bot action-btn del" onclick="deleteBot('${bot.id}', event)">Delete</button>
+                `;
+                grid.appendChild(card);
+            });
+            
+            const newCard = document.createElement('div');
+            newCard.className = 'bot-card new-bot-card';
+            newCard.onclick = createNewBot;
+            newCard.innerHTML = `
+                <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path></svg>
+                <span style="color: var(--text-muted); font-weight: 500;">Create Character</span>
+            `;
+            grid.appendChild(newCard);
+        }
+
+        // --- Config Sync ---
+        function loadConfigToUI() {
+            document.getElementById('cfg-key').value = appState.settings.apiKey;
+            document.getElementById('cfg-url').value = appState.settings.baseUrl;
+            document.getElementById('cfg-model').value = appState.settings.model;
+            
+            const bot = getActiveBot();
+            if (bot) {
+                document.getElementById('tab-btn-character').style.display = 'block';
+                document.getElementById('cfg-name').value = bot.name;
+                document.getElementById('cfg-greeting').value = bot.greeting;
+                document.getElementById('cfg-persona').value = bot.persona;
+                document.getElementById('cfg-rules').value = bot.rules;
+            } else {
+                document.getElementById('tab-btn-character').style.display = 'none';
+                switchTab('api');
+            }
+            
+            setBgColor(appState.settings.bgColor || '#161618');
+        }
+
+        function saveConfigFromUI() {
+            appState.settings.apiKey = document.getElementById('cfg-key').value;
+            appState.settings.baseUrl = document.getElementById('cfg-url').value;
+            appState.settings.model = document.getElementById('cfg-model').value;
+            
+            const bot = getActiveBot();
+            if (bot) {
+                bot.name = document.getElementById('cfg-name').value;
+                bot.greeting = document.getElementById('cfg-greeting').value;
+                bot.persona = document.getElementById('cfg-persona').value;
+                bot.rules = document.getElementById('cfg-rules').value;
+                document.getElementById('ui-char-name').innerText = bot.name;
+            }
+            
+            saveState();
+            if (!appState.currentBotId) renderLibrary();
+        }
+
+        // --- Chat Rendering ---
+        function renderChat() {
+            const bot = getActiveBot();
+            if (!bot) return;
+
+            const container = document.getElementById('chat-container');
+            container.innerHTML = '';
+            
+            if (bot.chatHistory.length === 0 && bot.greeting) {
+                const initId = generateId();
+                bot.chatHistory.push({ id: initId, role: 'assistant', content: bot.greeting });
+                saveState();
+            }
+
+            bot.chatHistory.forEach((msg, index) => {
+                const isLastMsg = index === bot.chatHistory.length - 1;
+                container.appendChild(createMessageDOM(msg, isLastMsg, bot.name));
+            });
+            scrollToBottom();
+        }
+
+        function createMessageDOM(msg, isLast, botName) {
+            const div = document.createElement('div');
+            div.className = 'message-wrapper';
+            div.dataset.id = msg.id;
+            
+            const roleName = msg.role === 'user' ? 'You' : botName;
+            
+            let actionsHtml = `
+                <button class="action-btn" onclick="startEdit('${msg.id}')">Edit</button>
+                <button class="action-btn del" onclick="deleteMessage('${msg.id}')">Delete</button>
+            `;
+            if (msg.role === 'assistant' && isLast) {
+                actionsHtml += `<button class="action-btn" onclick="regenerateLast()">Regenerate</button>`;
+            }
+
+            div.innerHTML = `
+                <div class="message-role">${escapeHTML(roleName)}</div>
+                <div class="message-content" id="content-${msg.id}">${parseMarkdown(msg.content)}</div>
+                <div class="message-actions" id="actions-${msg.id}">${actionsHtml}</div>
+            `;
+            return div;
+        }
+
+        function setGeneratingState(generating) {
+            isGenerating = generating;
+            chatInput.disabled = generating;
+            document.getElementById('send-btn').disabled = generating;
+            if(!generating) {
+                chatInput.focus();
+                saveState();
+                renderChat(); 
+            }
+        }
+
+        // --- Chat Actions ---
+        function clearChat() {
+            const bot = getActiveBot();
+            if(!bot) return;
+            if(confirm('Are you sure you want to clear this conversation?')) {
+                bot.chatHistory = [];
+                saveState();
+                renderChat();
+            }
+        }
+
+        function deleteMessage(id) {
+            if(isGenerating) return;
+            const bot = getActiveBot();
+            bot.chatHistory = bot.chatHistory.filter(m => m.id !== id);
+            saveState();
+            renderChat();
+        }
+
+        function startEdit(id) {
+            if(isGenerating) return;
+            const bot = getActiveBot();
+            const msg = bot.chatHistory.find(m => m.id === id);
+            if(!msg) return;
+
+            const contentDiv = document.getElementById(`content-${id}`);
+            const actionsDiv = document.getElementById(`actions-${id}`);
+            
+            actionsDiv.style.display = 'none';
+            contentDiv.innerHTML = `
+                <div class="edit-container">
+                    <textarea id="edit-box-${id}">${escapeHTML(msg.content)}</textarea>
+                    <div class="edit-controls">
+                        <button onclick="cancelEdit('${id}')">Cancel</button>
+                        <button class="btn-primary" onclick="saveEdit('${id}')">Save</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById(`edit-box-${id}`).focus();
+        }
+
+        function cancelEdit(id) {
+            renderChat();
+        }
+
+        function saveEdit(id) {
+            const newContent = document.getElementById(`edit-box-${id}`).value.trim();
+            if(newContent) {
+                const bot = getActiveBot();
+                const msg = bot.chatHistory.find(m => m.id === id);
+                if(msg) msg.content = newContent;
+                saveState();
+            }
+            renderChat();
+        }
+
+        async function regenerateLast() {
+            if(isGenerating) return;
+            const bot = getActiveBot();
+            if(bot.chatHistory.length === 0) return;
+            
+            const lastMsg = bot.chatHistory[bot.chatHistory.length - 1];
+            if(lastMsg.role === 'assistant') {
+                bot.chatHistory.pop();
+                saveState();
+                renderChat();
+                await fetchStream();
+            }
+        }
+
+        async function sendMessage() {
+            if (isGenerating) return;
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            const bot = getActiveBot();
+            if (!bot) return;
+
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+
+            bot.chatHistory.push({ id: generateId(), role: 'user', content: text });
+            renderChat();
+            await fetchStream();
+        }
+
+        // --- API & Streaming ---
+        async function fetchStream() {
+            let apiUrl = appState.settings.baseUrl.trim();
+            if (!apiUrl) {
+                alert("Please configure your Base URL in settings.");
+                toggleDrawer(true);
+                return;
+            }
+
+            if (!apiUrl.startsWith('http://') && !apiUrl.startsWith('https://')) {
+                apiUrl = 'https://' + apiUrl;
+            }
+            
+            // Auto-fix URL to ensure it points to the chat completions endpoint
+            apiUrl = apiUrl.replace(/\/+$/, '');
+            if (!apiUrl.endsWith('/chat/completions') && !apiUrl.endsWith('/api/generate')) {
+                if (apiUrl.endsWith('/v1')) {
+                    apiUrl += '/chat/completions';
+                } else {
+                    apiUrl += '/v1/chat/completions';
+                }
+            }
+
+            try {
+                new URL(apiUrl);
+            } catch (err) {
+                alert("Invalid Base URL configuration. Please provide a complete URL (e.g., https://agentrouter.org/v1/chat/completions).");
+                toggleDrawer(true);
+                return;
+            }
+
+            const bot = getActiveBot();
+            if (!bot) return;
+
+            setGeneratingState(true);
+
+            const sysPrompt = `${bot.persona}\n\nStrict Rules:\n${bot.rules}`;
+            const apiMessages = [
+                { role: 'system', content: sysPrompt },
+                ...bot.chatHistory.map(m => ({ role: m.role, content: m.content }))
+            ];
+
+            const assistantMsg = { id: generateId(), role: 'assistant', content: '' };
+            bot.chatHistory.push(assistantMsg);
+            
+            const container = document.getElementById('chat-container');
+            const msgDom = createMessageDOM(assistantMsg, true, bot.name);
+            const contentDiv = msgDom.querySelector('.message-content');
+            
+            contentDiv.innerHTML = `<div class="typing-indicator"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+            container.appendChild(msgDom);
+            scrollToBottom();
+
+            let fullContent = '';
+
+            try {
+                const headers = { 
+                    'Content-Type': 'application/json'
+                };
+                
+                // Securely attach Authorization header if the key exists.
+                const apiKey = appState.settings.apiKey.trim();
+                if (apiKey) {
+                    headers['Authorization'] = `Bearer ${apiKey}`;
+                }
+                
+                // Use legitimate client identification. Do not spoof domains.
+                headers['X-Title'] = 'Quiet Room App';
+                
+                // Only include HTTP-Referer if running from a legitimate HTTP(S) origin.
+                const currentOrigin = window.location.origin;
+                if (currentOrigin && currentOrigin.startsWith('http')) {
+                    headers['HTTP-Referer'] = window.location.href;
+                }
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({
+                        model: appState.settings.model || 'deepseek-v4.1-flash',
+                        messages: apiMessages,
+                        stream: true
+                    })
+                });
+
+                if (!response.ok) {
+                    let errMsg = `HTTP error! status: ${response.status}`;
+                    try {
+                        const errData = await response.json();
+                        // Safely extract error message without risking full object reflection
+                        if (errData && errData.error) {
+                            errMsg = errData.error.message || errData.error;
+                            if (typeof errMsg === 'object') {
+                                errMsg = "Unknown API error structure returned by provider.";
+                            }
+                        }
+                    } catch (e) {
+                        if (response.status === 401 || response.status === 403) {
+                            errMsg = `Authentication Failed (${response.status}): Verify your API key and ensure the provider allows requests from this browser.`;
+                        } else if (response.status === 429) {
+                            errMsg = `Rate Limited (429): You have sent too many requests.`;
+                        }
+                    }
+                    
+                    // Handle explicit AgentRouter client blocks natively
+                    if (typeof errMsg === 'string' && errMsg.toLowerCase().includes('unauthorized client detected')) {
+                        throw new Error(`AgentRouter Block: AgentRouter actively restricts browser-based requests and unknown apps to prevent abuse. It does not permit direct requests from local HTML files or unrecognized clients. To use AgentRouter, you must route through a supported backend proxy.\n\n(Provider Message: ${errMsg})`);
+                    }
+                    
+                    throw new Error(errMsg);
+                }
+
+                const contentType = response.headers.get('content-type') || '';
+                let debugRaw = '';
+                
+                if (contentType.includes('application/json')) {
+                    const data = await response.json();
+                    fullContent = data.choices?.[0]?.message?.content || data.choices?.[0]?.text || data.message?.content || data.response || '';
+                    contentDiv.innerHTML = parseMarkdown(fullContent);
+                } else {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder("utf-8");
+                    let buffer = '';
+                    contentDiv.innerHTML = ''; 
+
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop(); 
+
+                        for (let line of lines) {
+                            line = line.trim();
+                            if (!line) continue;
+                            
+                            let dataStr = line;
+                            if (dataStr.startsWith('data:')) {
+                                dataStr = dataStr.substring(5).trim();
+                            }
+                            
+                            if (dataStr === '[DONE]') continue;
+                            
+                            // Support standard SSE and NDJSON (native Ollama/LM Studio)
+                            if (dataStr.startsWith('{')) {
+                                try {
+                                    const data = JSON.parse(dataStr);
+                                    let chunkText = '';
+                                    
+                                    const c = data.choices?.[0];
+                                    if (c) {
+                                        if (c.delta && 'content' in c.delta) chunkText = c.delta.content;
+                                        else if (c.message && 'content' in c.message) chunkText = c.message.content;
+                                        else if ('text' in c) chunkText = c.text;
+                                    } else if (data.message && 'content' in data.message) {
+                                        chunkText = data.message.content;
+                                    } else if ('response' in data) {
+                                        chunkText = data.response;
+                                    } else if (data.delta && 'text' in data.delta) {
+                                        chunkText = data.delta.text;
+                                    }
+                                               
+                                    if (chunkText) {
+                                        fullContent += chunkText;
+                                        contentDiv.innerHTML = parseMarkdown(fullContent);
+                                        scrollToBottom();
+                                    }
+                                } catch (e) {
+                                    // Ignore partial or malformed JSON chunks
+                                }
+                            } else {
+                                if (!debugRaw && dataStr.length > 0) debugRaw = dataStr;
+                            }
+                        }
+                    }
+                }
+                
+                if (!fullContent.trim()) {
+                    let errStr = `*[System Warning: The API connected but returned an unrecognized format.\nURL Used: ${apiUrl}*`;
+                    errStr += `]`;
+                    fullContent = errStr;
+                    contentDiv.innerHTML = parseMarkdown(fullContent);
+                }
+                
+            } catch (error) {
+                let errorDetails = error.message;
+                // Avoid echoing raw error objects containing sensitive info to UI/Console if thrown incorrectly
+                if (typeof errorDetails !== 'string') errorDetails = "Unknown network or parsing error occurred.";
+                
+                if (errorDetails.toLowerCase().includes("failed to fetch") || errorDetails.toLowerCase().includes("networkerror")) {
+                    errorDetails = "Network Error or CORS Block: The API rejected the browser's request. Services like AgentRouter do not allow direct browser connections from local HTML files (CORS restrictions). You must use a CORS-friendly proxy or an API that supports web requests (like OpenAI or OpenRouter).";
+                }
+                fullContent += `\n\n*[System Error: ${errorDetails}]*`;
+                contentDiv.innerHTML = parseMarkdown(fullContent);
+            } finally {
+                assistantMsg.content = fullContent;
+                setGeneratingState(false);
+            }
+        }
+
+        // --- Initialization ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadConfigToUI();
+            
+            if (appState.currentBotId && getActiveBot()) {
+                openBot(appState.currentBotId);
+            } else {
+                showLibrary();
+            }
+        });
+
+    </script>
+</body>
+</html>
